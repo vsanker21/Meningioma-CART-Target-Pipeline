@@ -1,0 +1,159 @@
+# CAR-T Target Discovery Configuration File
+
+# Dataset information
+dataset:
+  geo_accession: "GSE183655"
+  raw_cells: 80901
+  total_cells: 80220  # post-QC pipeline cells
+  published_author_cells: 57114  # post-QC pipeline cells
+  n_patients: 8
+  data_url: "https://www.ncbi.nlm.nih.gov/geo/download/?acc=GSE183655&format=file"
+  data_dir: "data/raw"
+
+# Quality control parameters
+qc:
+  min_genes_per_cell: 200
+  max_mitochondrial_pct: 5.0
+  max_ribosomal_pct: 50.0
+  min_cells_per_gene: 3
+
+# Analysis parameters
+analysis:
+  n_top_genes: 2000
+  n_pcs: 50
+  n_neighbors: 15
+  leiden_resolutions: [0.5, 1.0, 1.5]
+  target_sum: 10000  # Normalization target
+
+# Differential expression
+differential_expression:
+  method: "t-test"
+  fdr_threshold: 0.05
+  log2fc_threshold: 1.0
+  min_patients_with_upregulation: 2
+
+# Surface protein prediction
+surface_protein:
+  min_transmembrane_domains: 1
+  hpa_api_url: "https://www.proteinatlas.org/api/v1/proteins"
+  uniprot_api_url: "https://rest.uniprot.org/uniprotkb/search"
+
+# GTEx comparison
+gtex:
+  url: "https://storage.googleapis.com/gtex_analysis_v8/rna_seq_data/GTEx_Analysis_2017-06-05_v8_RNASeQCv1.1.8_gene_tpm.gct.gz"
+  alternate_urls:
+    - "https://gtexportal.org/static/datasets/gtex_analysis_v8/rna_seq_data/GTEx_Analysis_2017-06-05_v8_RNASeQCv1.1.8_gene_tpm.gct.gz"
+  metadata_url: "https://storage.googleapis.com/gtex_analysis_v8/annotations/GTEx_Analysis_v8_Annotations_SampleAttributesDS.txt"
+  metadata_alternate_urls:
+    - "https://gtexportal.org/static/datasets/gtex_analysis_v8/annotations/GTEx_Analysis_v8_Annotations_SampleAttributesDS.txt"
+  local_path: "data/external/GTEx_Analysis_2017-06-05_v8_RNASeQCv1.1.8_gene_tpm.gct.gz"
+  metadata_local_path: "data/external/GTEx_Analysis_v8_Annotations_SampleAttributesDS.txt"
+  brain_tissues:
+    - "Brain - Amygdala"
+    - "Brain - Anterior cingulate cortex (BA24)"
+    - "Brain - Caudate (basal ganglia)"
+    - "Brain - Cerebellar Hemisphere"
+    - "Brain - Cerebellum"
+    - "Brain - Cortex"
+    - "Brain - Frontal Cortex (BA9)"
+    - "Brain - Hippocampus"
+    - "Brain - Hypothalamus"
+    - "Brain - Nucleus accumbens (basal ganglia)"
+    - "Brain - Putamen (basal ganglia)"
+    - "Brain - Spinal cord (cervical c-1)"
+    - "Brain - Substantia nigra"
+  tumor_specificity_threshold: 2.0  # log2 fold-change threshold
+
+# Scoring weights
+scoring:
+  use_gpu: true
+  weights:
+    expression_magnitude: 0.20
+    specificity: 0.30
+    clonality: 0.20
+    immunogenicity: 0.20
+    no_escape: 0.10
+
+# Bispecific targets
+bispecific:
+  top_n_for_combinations: 20
+  min_correlation: 0.5
+
+# Metadata annotations
+metadata:
+  sample_type_column: "sample_type"
+  patient_id_column: "patient_id"
+  cell_type_columns:
+    - "cell_type_annotation"
+    - "predicted_cell_type"
+    - "cell_type"
+  tumor_sample_labels:
+    - "tumor"
+    - "meningioma"
+  control_sample_labels:
+    - "dura"
+    - "control"
+    - "normal"
+    - "bti"
+    - "blood"
+    - "pbmc"
+
+# Output settings
+output:
+  results_dir: "results"
+  figures_dir: "results/figures"
+  tables_dir: "results/tables"
+  report_filename: "CAR-T_Target_Discovery_Report.txt"
+
+# GPU settings (OpenMM MD in WSL; PyTorch modules auto-detect CUDA on Windows)
+gpu:
+  enabled: true
+  cuda_device: 0
+  # HADDOCK global ncores (CNS rigidbody/flexref); OpenMM MD uses CUDA via WSL patch
+  haddock_ncores: 4
+
+# Advanced analysis tuning parameters
+advanced_modules:
+  module15:
+    max_cells: 3000
+    n_genes: 600
+    latent_dim: 24
+    hidden_dims: [192, 96]
+    epochs:
+      cpu: 12
+      gpu: 24
+    batch_size: 128
+  module16:
+    max_targets: 80
+    correlation_threshold: 0.3
+    node_feature_percentiles: [25, 75, 90, 95]
+    max_cells: 5000
+    epochs:
+      cpu: 30
+      gpu: 60
+
+# Cell type markers
+cell_type_markers:
+  Meningioma_cells:
+    positive: ["EMA", "PROM1", "VIM", "CDH1", "EGFR", "PDGFRA"]
+    negative: ["PTPRC", "CD3E", "CD19", "PECAM1", "PDGFRB"]
+  Macrophages_Microglia:
+    positive: ["CD14", "CD68", "CD163", "CSF1R", "ADGRE1", "ITGAM"]
+    negative: ["CD3E", "CD19", "PECAM1"]
+  T_cells:
+    positive: ["CD3E", "CD3D", "CD3G", "TCRA", "TCRB"]
+    negative: ["CD19", "PECAM1", "CD68"]
+  B_cells:
+    positive: ["CD19", "MS4A1", "IGHM", "IGHG1", "IGHG2"]
+    negative: ["CD3E", "PECAM1", "CD68"]
+  Fibroblasts:
+    positive: ["COL1A1", "COL1A2", "COL3A1", "FN1", "PDGFRB"]
+    negative: ["EMA", "PTPRC", "PECAM1"]
+  Endothelial_cells:
+    positive: ["PECAM1", "VWF", "CDH5", "FLT1", "KDR"]
+    negative: ["PTPRC", "CD68", "COL1A1"]
+  Pericytes:
+    positive: ["PDGFRB", "ACTA2", "CSPG4", "RGS5", "ANPEP"]
+    negative: ["PTPRC", "CD68", "PECAM1"]
+
+
